@@ -1359,6 +1359,8 @@ export const AUDIT_ACTIONS = {
   SOCIAL_LINKS_REORDERED: 'SOCIAL_LINKS_REORDERED',
   SOCIAL_LINK_DELETED: 'SOCIAL_LINK_DELETED',
 
+  SITE_CONTACT_NUMBERS_UPDATED: 'SITE_CONTACT_NUMBERS_UPDATED',
+
   /*
    * The Blog. The hero slides are the Insider hero's family, action for
    * action. The topics intro is a singleton with one action, on the About

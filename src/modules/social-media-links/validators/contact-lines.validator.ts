@@ -25,7 +25,7 @@ import { isAbsoluteHttpUrl, readSocialMediaIcon } from './shared';
 const ADDRESS_MIN = 2;
 const ADDRESS_MAX = 160;
 // No EMAIL_MAX: an email is read by requiredEmail, which caps it at 254 itself.
-const PHONE_MAX = 30;
+export const PHONE_MAX = 30;
 const WEBSITE_MAX = 200;
 /** The column. Only used before the kind is known - see readValueLoosely. */
 const VALUE_MAX = 254;
@@ -56,7 +56,7 @@ const digitsOf = (value: string): string => value.replace(/\D/g, '');
  * that enough digits survive that stripping - a check on the punctuation alone
  * would pass '+(-) -' and ship a dead link.
  */
-function validatePhoneLike(v: Validator, field: string, value: string): void {
+export function validatePhoneLike(v: Validator, field: string, value: string): void {
   if (!value) return;
 
   if (!PHONE_SHAPE.test(value)) {

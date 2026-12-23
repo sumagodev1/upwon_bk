@@ -5,7 +5,9 @@ import {
   getPublicSocialMediaLinksController,
   getSocialMediaIconsController,
 } from '../controllers/social-media-links.controller';
+import { getPublicContactNumbersController } from '../controllers/contact-numbers.controller';
 import contactLinesRoutes from './contact-lines.routes';
+import contactNumbersRoutes from './contact-numbers.routes';
 import socialLinksRoutes from './social-links.routes';
 import { PERMISSIONS } from '../../../config/constants';
 import { requirePermission } from '../../../core/middleware/authorization.middleware';
@@ -39,6 +41,8 @@ router.get(
 );
 router.use('/contact-lines', contactLinesRoutes);
 router.use('/social-links', socialLinksRoutes);
+// The floating WhatsApp / Call buttons and the navbar's toll-free number.
+router.use('/contact-numbers', contactNumbersRoutes);
 
 export default router;
 
@@ -59,4 +63,10 @@ publicSocialMediaLinksRouter.get(
   '/',
   standardRateLimit,
   asyncHandler(getPublicSocialMediaLinksController),
+);
+
+publicSocialMediaLinksRouter.get(
+  '/contact-numbers',
+  standardRateLimit,
+  asyncHandler(getPublicContactNumbersController),
 );
