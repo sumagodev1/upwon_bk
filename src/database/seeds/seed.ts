@@ -2051,6 +2051,15 @@ async function seedHomeSectionCopy(client: PoolClient): Promise<number> {
   return result.rowCount ?? 0;
 }
 
+/** The first-visit video popup. */
+async function seedHomeVideoPopup(client: PoolClient): Promise<number> {
+  // On, straight away, for three seconds, playing the industries video.
+  const result = await client.query(
+    'INSERT INTO home_video_popup (singleton) VALUES (TRUE) ON CONFLICT (singleton) DO NOTHING',
+  );
+  return result.rowCount ?? 0;
+}
+
 /**
  * The report-download band - the artwork and button the site ships.
  *
@@ -3314,6 +3323,7 @@ async function main(): Promise<void> {
       const faqEntryCount = await seedHomeFaqEntries(client);
       const sectionCopyCount = await seedHomeSectionCopy(client);
       const ctaSectionCount = await seedHomeCtaSection(client);
+      const videoPopupCount = await seedHomeVideoPopup(client);
       const erpSectionCopyCount = await seedErpSectionCopy(client);
       const erpHeroSlideCount = await seedErpHeroSlides(client);
       const erpTrustEntryCount = await seedErpTrustEntries(client);
@@ -3404,6 +3414,7 @@ async function main(): Promise<void> {
         faqEntryCount,
         sectionCopyCount,
         ctaSectionCount,
+        videoPopupCount,
         erpSectionCopyCount,
         erpHeroSlideCount,
         erpTrustEntryCount,
@@ -3496,6 +3507,7 @@ async function main(): Promise<void> {
       homeFaqEntries: summary.faqEntryCount,
       homeSectionCopy: summary.sectionCopyCount,
       homeCtaSection: summary.ctaSectionCount,
+      homeVideoPopup: summary.videoPopupCount,
       erpSectionCopy: summary.erpSectionCopyCount,
       erpHeroSlides: summary.erpHeroSlideCount,
       erpTrustEntries: summary.erpTrustEntryCount,

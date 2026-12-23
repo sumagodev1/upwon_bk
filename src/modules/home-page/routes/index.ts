@@ -16,6 +16,7 @@ import testimonialsSectionRoutes, {
 import outcomesSectionRoutes, { publicOutcomesSectionRouter } from './outcomes-section.routes';
 import faqSectionRoutes, { publicFaqSectionRouter } from './faq-section.routes';
 import ctaSectionRoutes, { publicCtaSectionRouter } from './cta-section.routes';
+import videoPopupRoutes, { publicVideoPopupRouter } from './video-popup.routes';
 import sectionCopyRoutes from './section-copy.routes';
 
 /**
@@ -34,6 +35,7 @@ router.use('/testimonials-section', testimonialsSectionRoutes);
 router.use('/outcomes-section', outcomesSectionRoutes);
 router.use('/faq-section', faqSectionRoutes);
 router.use('/cta-section', ctaSectionRoutes);
+router.use('/video-popup', videoPopupRoutes);
 router.use('/section-copy', sectionCopyRoutes);
 
 export default router;
@@ -54,3 +56,4 @@ publicHomePageRouter.use('/testimonials-section', publicTestimonialsSectionRoute
 publicHomePageRouter.use('/outcomes-section', publicOutcomesSectionRouter);
 publicHomePageRouter.use('/faq-section', publicFaqSectionRouter);
 publicHomePageRouter.use('/cta-section', publicCtaSectionRouter);
+publicHomePageRouter.use('/video-popup', publicVideoPopupRouter);

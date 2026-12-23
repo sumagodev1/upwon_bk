@@ -601,6 +601,7 @@ export const AUDIT_ACTIONS = {
 
   HOME_SECTION_COPY_UPDATED: 'HOME_SECTION_COPY_UPDATED',
   HOME_CTA_SECTION_UPDATED: 'HOME_CTA_SECTION_UPDATED',
+  HOME_VIDEO_POPUP_UPDATED: 'HOME_VIDEO_POPUP_UPDATED',
 
   ERP_HERO_SLIDE_CREATED: 'ERP_HERO_SLIDE_CREATED',
   ERP_HERO_SLIDE_UPDATED: 'ERP_HERO_SLIDE_UPDATED',
@@ -2294,6 +2295,7 @@ export const PUBLIC_FILE_ENTITY_TYPES = [
   'home_hero_slide',
   'home_trust_logo',
   'home_industries_video',
+  'home_popup_video',
   'home_values_card',
   'home_integrations_logo',
   'home_integrations_centre_logo',
