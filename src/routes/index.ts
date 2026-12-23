@@ -71,6 +71,9 @@ import clientsPageRoutes, { publicClientsPageRouter } from '../modules/clients-p
 import freeAuditRoutes, { publicFreeAuditRouter } from '../modules/free-audit/routes';
 import knowledgebaseRoutes, { publicKnowledgebaseRouter } from '../modules/knowledgebase/routes';
 import vsSapPageRoutes, { publicVsSapPageRouter } from '../modules/vs-sap-page/routes';
+import productMediaRoutes, {
+  publicProductMediaRouter,
+} from '../modules/product-pages/shared/media/product-media.routes';
 
 const router = Router();
 
@@ -89,6 +92,8 @@ router.use('/public/pos-page', publicPosPageRouter);
 router.use('/public/hreasy-page', publicHreasyPageRouter);
 router.use('/public/wms-page', publicWmsPageRouter);
 router.use('/public/vendor-portal-page', publicVendorPortalPageRouter);
+// The videos and images sections every product page has.
+router.use('/public/product-media', publicProductMediaRouter);
 router.use('/public/engineering-manufacturing-page', publicEngineeringManufacturingPageRouter);
 router.use('/public/beverage-page', publicBeveragePageRouter);
 router.use('/public/spices-agro-page', publicSpicesAgroPageRouter);
@@ -151,6 +156,7 @@ router.use('/pos-page', posPageRoutes);
 router.use('/hreasy-page', hreasyPageRoutes);
 router.use('/wms-page', wmsPageRoutes);
 router.use('/vendor-portal-page', vendorPortalPageRoutes);
+router.use('/product-media', productMediaRoutes);
 router.use('/engineering-manufacturing-page', engineeringManufacturingPageRoutes);
 router.use('/beverage-page', beveragePageRoutes);
 router.use('/spices-agro-page', spicesAgroPageRoutes);

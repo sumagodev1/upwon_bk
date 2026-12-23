@@ -76,6 +76,24 @@ export const downloadFileController = async (
 };
 
 /**
+ * Reads a single-range `Range` header. Null means "send the whole file", which
+ * is also the right answer to a header this does not understand.
+ */
+function parseByteRange(
+  header: string | undefined,
+  size: number,
+): { start: number; end: number } | 'unsatisfiable' | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
+  if (!match || (!match[1] && !match[2])) return null;
+
+  // "bytes=-500" means the last 500 bytes.
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (match[1] && match[2] && Number(match[2]) < start) return null;
+  return start >= size ? 'unsatisfiable' : { start, end };
+}
+
+/**
  * The website-facing media read. Unauthenticated, and inline by default
  * because the whole point is to render in an <img> or a <video>. Pass
  * ?download to get it as an attachment instead - the report PDF behind the
@@ -85,10 +103,9 @@ export const downloadFileController = async (
  * the service has already established this is renderable media, and nosniff
  * stops a browser second-guessing that from the bytes.
  *
- * Accept-Ranges is advertised so a <video> can seek. The body is still sent
- * whole - range requests are not honoured here - which is fine for the short
- * product clips this serves, but is the thing to revisit if long video is ever
- * put behind it.
+ * Range requests are honoured so a <video> can play on iPhones and seek
+ * everywhere. Each one still reads the whole file from storage first, which is
+ * fine for short product clips; long films belong on YouTube or a CDN.
  */
 export const getPublicMediaController = async (
   req: Request,
@@ -117,13 +134,33 @@ export const getPublicMediaController = async (
     : 'inline';
 
   res.setHeader('Content-Type', file.mimeType);
-  res.setHeader('Content-Length', buffer.length);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Disposition', disposition);
-  res.setHeader('Accept-Ranges', 'none');
+  res.setHeader('Accept-Ranges', 'bytes');
   // The bytes at a given id never change - a replaced image gets a new id -
   // so this is safe to cache hard, and the marketing site benefits most.
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+  /*
+   * Part of the file, when the browser asks for part of it. iPhones refuse to
+   * play a video from a server that cannot do this, and no browser can skip
+   * ahead in one.
+   */
+  const range = parseByteRange(req.headers.range, buffer.length);
+  if (range === 'unsatisfiable') {
+    res.setHeader('Content-Range', `bytes */${buffer.length}`);
+    res.status(416).end();
+    return;
+  }
+  if (range) {
+    const part = buffer.subarray(range.start, range.end + 1);
+    res.setHeader('Content-Range', `bytes ${range.start}-${range.end}/${buffer.length}`);
+    res.setHeader('Content-Length', part.length);
+    res.status(206).end(part);
+    return;
+  }
+
+  res.setHeader('Content-Length', buffer.length);
   res.status(200).send(buffer);
 };
 

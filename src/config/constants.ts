@@ -1361,6 +1361,13 @@ export const AUDIT_ACTIONS = {
 
   SITE_CONTACT_NUMBERS_UPDATED: 'SITE_CONTACT_NUMBERS_UPDATED',
 
+  // The videos and images sections on the product pages.
+  PRODUCT_MEDIA_SECTION_UPDATED: 'PRODUCT_MEDIA_SECTION_UPDATED',
+  PRODUCT_MEDIA_ITEM_CREATED: 'PRODUCT_MEDIA_ITEM_CREATED',
+  PRODUCT_MEDIA_ITEM_UPDATED: 'PRODUCT_MEDIA_ITEM_UPDATED',
+  PRODUCT_MEDIA_ITEM_DELETED: 'PRODUCT_MEDIA_ITEM_DELETED',
+  PRODUCT_MEDIA_ITEMS_REORDERED: 'PRODUCT_MEDIA_ITEMS_REORDERED',
+
   /*
    * The Blog. The hero slides are the Insider hero's family, action for
    * action. The topics intro is a singleton with one action, on the About
@@ -2254,7 +2261,28 @@ export const LIMITS = {
   // as a visitor will scroll a star grid before it stops being a comparison and
   // becomes a feature list - and the reorder list stops being usable.
   MAX_VS_SAP_CAPABILITIES: 30,
+
+  // Per product page. The website lists the videos beside one player and lays
+  // the images out in a grid; past these a visitor stops browsing them.
+  MAX_PRODUCT_VIDEOS: 12,
+  MAX_PRODUCT_IMAGES: 24,
 } as const;
+
+// ── Product page media ───────────────────────────────────────────────────
+
+/** The product pages, by their address on the website. */
+export const PRODUCT_MEDIA_KEYS = [
+  'erp',
+  'sfa-dms',
+  'fms',
+  'pos',
+  'hrms',
+  'wms',
+  'vendor-portal',
+] as const;
+export type ProductMediaKey = (typeof PRODUCT_MEDIA_KEYS)[number];
+
+export type ProductMediaKind = 'VIDEO' | 'IMAGE';
 
 // ── Publicly served uploads ──────────────────────────────────────────────
 
@@ -2458,6 +2486,9 @@ export const PUBLIC_FILE_ENTITY_TYPES = [
   'blog_hero_slide',
   'blog_post_image',
   'free_audit_hero_slide',
+  'product_media_video',
+  'product_media_poster',
+  'product_media_image',
   'kb_hero_slide',
   'vs_sap_hero_slide',
 ] as const;
