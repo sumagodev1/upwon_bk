@@ -803,6 +803,85 @@ async function seedHomeFaqEntries(client: PoolClient): Promise<number> {
   return result.rowCount ?? 0;
 }
 
+/**
+ * "Real Outcomes · Real Businesses" - the three cards the site shipped with,
+ * worded exactly as CaseStudyHighlight.jsx rendered them.
+ */
+const OUTCOMES_COPY = {
+  eyebrow: 'Real Outcomes · Real Businesses',
+  heading: 'The proof is in the **numbers.**',
+  subtext: 'Three live stories. Three different stages of scale. Same operational spine.',
+};
+
+const HOME_OUTCOMES = [
+  {
+    brand: 'Monginis',
+    location: 'Sambhajinagar',
+    category: 'Bakery & Confectionery',
+    metricValue: '35 → 200+',
+    metricLabel: 'Outlets · no extra back-office',
+    quote: 'UpWon did not just replace software.',
+    linkLabel: 'Read the Monginis story',
+    storyUrl: '/clients/monginis',
+  },
+  {
+    brand: 'Kaka Halwai',
+    location: 'Pune',
+    category: 'Sweets & Namkeen',
+    metricValue: '18%',
+    metricLabel: 'Wastage cut in 60 days',
+    quote: 'We have been running this business for 130 years.',
+    linkLabel: 'Read the Kaka story',
+    storyUrl: '/clients/kaka-halwai',
+  },
+  {
+    brand: 'U2 Cake & Burger',
+    location: 'Mumbai',
+    category: 'QSR & Franchise F&B',
+    metricValue: '₹23 L',
+    metricLabel: 'Daily transactions handled',
+    quote:
+      'We needed a system that could scale to 250 outlets without breaking — and that could integrate with Swiggy and Zomato natively.',
+    linkLabel: 'Read the U2 story',
+    storyUrl: '/clients/u2-cake',
+  },
+];
+
+async function seedHomeOutcomeEntries(client: PoolClient): Promise<number> {
+  // Only into an empty table, like the other home sections.
+  const existing = await client.query<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM home_outcome_entries',
+  );
+  if (Number(existing.rows[0].count) > 0) return 0;
+
+  const result = await client.query(
+    `
+    INSERT INTO home_outcome_entries
+      (brand, location, category, metric_value, metric_label, quote,
+       link_label, story_url, display_order, status)
+    SELECT u.brand, u.location, u.category, u.metric_value, u.metric_label, u.quote,
+           u.link_label, u.story_url, u.position, 'ACTIVE'
+      FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[],
+                  $6::text[], $7::text[], $8::text[], $9::int[])
+        AS u(brand, location, category, metric_value, metric_label, quote,
+             link_label, story_url, position)
+    `,
+    [
+      HOME_OUTCOMES.map((card) => card.brand),
+      HOME_OUTCOMES.map((card) => card.location),
+      HOME_OUTCOMES.map((card) => card.category),
+      HOME_OUTCOMES.map((card) => card.metricValue),
+      HOME_OUTCOMES.map((card) => card.metricLabel),
+      HOME_OUTCOMES.map((card) => card.quote),
+      HOME_OUTCOMES.map((card) => card.linkLabel),
+      HOME_OUTCOMES.map((card) => card.storyUrl),
+      HOME_OUTCOMES.map((_card, index) => index),
+    ],
+  );
+
+  return result.rowCount ?? 0;
+}
+
 // ── insider page ──────────────────────────────────────────────────────────
 /*
  * The content the website's Insider (newsletter) page previously held as static
@@ -1940,6 +2019,7 @@ const SECTION_COPY: Array<{
     heading: INTEGRATIONS_COPY.heading,
     subtext: INTEGRATIONS_COPY.subtext,
   },
+  { key: 'outcomes', ...OUTCOMES_COPY },
   { key: 'testimonials', ...TESTIMONIALS_COPY },
   { key: 'faq', ...FAQ_COPY },
   {
@@ -3230,6 +3310,7 @@ async function main(): Promise<void> {
       const valuesEntryCount = await seedHomeValuesEntries(client);
       const integrationsEntryCount = await seedHomeIntegrationsEntries(client);
       const testimonialEntryCount = await seedHomeTestimonialEntries(client);
+      const outcomeEntryCount = await seedHomeOutcomeEntries(client);
       const faqEntryCount = await seedHomeFaqEntries(client);
       const sectionCopyCount = await seedHomeSectionCopy(client);
       const ctaSectionCount = await seedHomeCtaSection(client);
@@ -3319,6 +3400,7 @@ async function main(): Promise<void> {
         valuesEntryCount,
         integrationsEntryCount,
         testimonialEntryCount,
+        outcomeEntryCount,
         faqEntryCount,
         sectionCopyCount,
         ctaSectionCount,
@@ -3410,6 +3492,7 @@ async function main(): Promise<void> {
       homeValuesEntries: summary.valuesEntryCount,
       homeIntegrationsEntries: summary.integrationsEntryCount,
       homeTestimonialEntries: summary.testimonialEntryCount,
+      homeOutcomeEntries: summary.outcomeEntryCount,
       homeFaqEntries: summary.faqEntryCount,
       homeSectionCopy: summary.sectionCopyCount,
       homeCtaSection: summary.ctaSectionCount,

@@ -13,6 +13,7 @@ import integrationsSectionRoutes, {
 import testimonialsSectionRoutes, {
   publicTestimonialsSectionRouter,
 } from './testimonials-section.routes';
+import outcomesSectionRoutes, { publicOutcomesSectionRouter } from './outcomes-section.routes';
 import faqSectionRoutes, { publicFaqSectionRouter } from './faq-section.routes';
 import ctaSectionRoutes, { publicCtaSectionRouter } from './cta-section.routes';
 import sectionCopyRoutes from './section-copy.routes';
@@ -30,6 +31,7 @@ router.use('/industries-section', industriesSectionRoutes);
 router.use('/values-section', valuesSectionRoutes);
 router.use('/integrations-section', integrationsSectionRoutes);
 router.use('/testimonials-section', testimonialsSectionRoutes);
+router.use('/outcomes-section', outcomesSectionRoutes);
 router.use('/faq-section', faqSectionRoutes);
 router.use('/cta-section', ctaSectionRoutes);
 router.use('/section-copy', sectionCopyRoutes);
@@ -49,5 +51,6 @@ publicHomePageRouter.use('/industries-section', publicIndustriesSectionRouter);
 publicHomePageRouter.use('/values-section', publicValuesSectionRouter);
 publicHomePageRouter.use('/integrations-section', publicIntegrationsSectionRouter);
 publicHomePageRouter.use('/testimonials-section', publicTestimonialsSectionRouter);
+publicHomePageRouter.use('/outcomes-section', publicOutcomesSectionRouter);
 publicHomePageRouter.use('/faq-section', publicFaqSectionRouter);
 publicHomePageRouter.use('/cta-section', publicCtaSectionRouter);

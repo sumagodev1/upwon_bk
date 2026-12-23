@@ -589,6 +589,11 @@ export const AUDIT_ACTIONS = {
   HOME_TESTIMONIAL_ENTRY_DELETED: 'HOME_TESTIMONIAL_ENTRY_DELETED',
   HOME_TESTIMONIAL_ENTRIES_REORDERED: 'HOME_TESTIMONIAL_ENTRIES_REORDERED',
 
+  HOME_OUTCOME_ENTRY_CREATED: 'HOME_OUTCOME_ENTRY_CREATED',
+  HOME_OUTCOME_ENTRY_UPDATED: 'HOME_OUTCOME_ENTRY_UPDATED',
+  HOME_OUTCOME_ENTRY_DELETED: 'HOME_OUTCOME_ENTRY_DELETED',
+  HOME_OUTCOME_ENTRIES_REORDERED: 'HOME_OUTCOME_ENTRIES_REORDERED',
+
   HOME_FAQ_ENTRY_CREATED: 'HOME_FAQ_ENTRY_CREATED',
   HOME_FAQ_ENTRY_UPDATED: 'HOME_FAQ_ENTRY_UPDATED',
   HOME_FAQ_ENTRY_DELETED: 'HOME_FAQ_ENTRY_DELETED',
@@ -1705,6 +1710,9 @@ export const LIMITS = {
   // dozen it stops being a list of objections and becomes a manual, which is
   // what the dedicated FAQ page is for.
   MAX_FAQ_ENTRIES: 24,
+  // Three to a row on the home page; past four rows it is a listing, which is
+  // what the Clients page is for.
+  MAX_HOME_OUTCOME_ENTRIES: 12,
   // The ERP slider auto-advances every five seconds; past a dozen slides the
   // later ones are never seen by a real visitor, same as the home hero.
   MAX_ERP_HERO_SLIDES: 12,
@@ -2493,7 +2501,16 @@ export const isPubliclyServableEntityType = (
  * pitches. The ERP page's hero is listed because its slider shares one.
  */
 export const PAGE_SECTION_KEYS = {
-  home: ['trust', 'industries', 'values', 'integrations', 'testimonials', 'faq', 'cta'],
+  home: [
+    'trust',
+    'industries',
+    'values',
+    'integrations',
+    'outcomes',
+    'testimonials',
+    'faq',
+    'cta',
+  ],
   erp: [
     'trust',
     'recognition',
