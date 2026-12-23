@@ -2273,11 +2273,10 @@ const SFA_SECTION_COPY: Array<{
   },
   {
     key: 'alternatives',
-    eyebrow: 'UpWon vs the Alternatives',
-    heading:
-      'A Smarter App for Your Field Team Is Not the Same as **One Connected System.**',
+    eyebrow: 'One Connected System',
+    heading: 'Everything Your Field Team Needs.\n**In One Connected System.**',
     subtext:
-      'Out-of-the-box capability, rated capability by capability — UpWon against the standalone SFA / DMS point solutions field teams usually stitch together.',
+      'From the first retailer order to the final distributor claim, every step runs on the same data as your ERP. Nothing to re-type, export or reconcile.',
   },
   {
     key: 'establishers',
@@ -3538,9 +3537,7 @@ async function main(): Promise<void> {
       sfaPackageFeatures: summary.sfaDmsPage.packageFeatures,
       sfaCompliancePanels: summary.sfaDmsPage.compliancePanels,
       sfaComplianceBadges: summary.sfaDmsPage.complianceBadges,
-      sfaAlternativesColumns: summary.sfaDmsPage.alternativesColumns,
       sfaAlternativesRows: summary.sfaDmsPage.alternativesRows,
-      sfaAlternativesCells: summary.sfaDmsPage.alternativesCells,
       sfaOutcomeButtons: summary.sfaDmsPage.outcomeButtons,
       sfaOutcomeCards: summary.sfaDmsPage.outcomeCards,
       fmsSectionCopy: summary.fmsSectionCopyCount,

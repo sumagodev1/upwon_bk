@@ -253,49 +253,26 @@ const COMPLIANCE_BADGES = [
 ];
 
 /*
- * The comparison grid, exactly as the table reads today.
+ * The capability cards, in page order.
  *
- * Stored in the shared comparison tables under ('sfa-dms', 'alternatives') -
- * the same five records the ERP page's grid uses, with RATING cells instead of
- * prose. The one category exists because a row must belong to one; the design
- * has no bands, and no screen surfaces it.
- *
- * PUBLICATION FLAG carried over from the component: the competitor names and
- * the scores are a positioning proposal, and the point of moving them here is
- * that sign-off can now change them without a deploy.
+ * Stored as rows of the shared comparison tables under ('sfa-dms',
+ * 'alternatives'), with no columns: the section shows our own capabilities and
+ * does not compare them with anyone. The one category exists because a row must
+ * belong to one, and no screen surfaces it.
  */
-const ALTERNATIVES_COLUMNS = [
-  { name: 'UpWon', highlight: true },
-  { name: 'Bizom', highlight: false },
-  { name: 'FieldAssist', highlight: false },
-  { name: 'Ivy Mobility', highlight: false },
+const CAPABILITIES = [
+  'Shares one data model with your ERP',
+  'Food & FMCG batch, expiry & FEFO built in',
+  'GT + MT distribution (India model)',
+  'Secondary sales — no exports, no reconciliation',
+  'Distributor claims & scheme settlement',
+  'Mobile-first field app (works offline)',
+  'Route / beat planning & optimization',
+  'Retailer e-ordering app',
+  'Van sales / direct store delivery',
+  'AI / demand forecasting',
+  'One connected system, field to finance',
 ];
-
-/** Scores in column order, so a row reads the way the table does. */
-const ALTERNATIVES_ROWS = [
-  { parameter: 'Shares one data model with your ERP', scores: [5, 1, 1, 2] },
-  { parameter: 'Food & FMCG batch, expiry & FEFO built in', scores: [5, 2, 2, 1] },
-  { parameter: 'GT + MT distribution (India model)', scores: [5, 4, 4, 3] },
-  { parameter: 'Secondary sales — no exports, no reconciliation', scores: [5, 3, 3, 2] },
-  { parameter: 'Distributor claims & scheme settlement', scores: [5, 3, 3, 3] },
-  { parameter: 'Mobile-first field app (works offline)', scores: [5, 4, 4, 4] },
-  { parameter: 'Route / beat planning & optimization', scores: [5, 4, 3, 3] },
-  { parameter: 'Retailer e-ordering app', scores: [5, 3, 3, 2] },
-  { parameter: 'Van sales / direct store delivery', scores: [4, 3, 2, 2] },
-  { parameter: 'AI / demand forecasting', scores: [4, 2, 2, 1] },
-  { parameter: 'One connected system, field to finance', scores: [5, 1, 1, 1] },
-];
-
-/** The closing line: a badge per column, in one of the three tones. */
-const ALTERNATIVES_SUMMARY = {
-  parameter: 'Total Cost of Ownership (3 yr)',
-  cells: [
-    { label: 'BEST', tone: 'BEST' },
-    { label: 'MEDIUM', tone: 'NEUTRAL' },
-    { label: 'MEDIUM', tone: 'NEUTRAL' },
-    { label: 'LOW-MED', tone: 'GOOD' },
-  ],
-};
 
 /*
  * The customer stories, exactly as the carousel reads today.
@@ -370,9 +347,7 @@ export async function seedSfaDmsPage(
   compliancePanels: number;
   complianceBadges: number;
   alternativesSection: number;
-  alternativesColumns: number;
   alternativesRows: number;
-  alternativesCells: number;
   outcomeButtons: number;
   outcomeCards: number;
 }> {
@@ -388,9 +363,7 @@ export async function seedSfaDmsPage(
   let compliancePanels = 0;
   let complianceBadges = 0;
   let alternativesSection = 0;
-  let alternativesColumns = 0;
   let alternativesRows = 0;
-  let alternativesCells = 0;
   let outcomeButtons = 0;
   let outcomeCards = 0;
 
@@ -644,27 +617,6 @@ export async function seedSfaDmsPage(
     const sectionId = section.rows[0].id;
     alternativesSection = section.rowCount ?? 0;
 
-    const columnIds: string[] = [];
-    for (const [index, column] of ALTERNATIVES_COLUMNS.entries()) {
-      const inserted = await client.query<{ id: string }>(
-        `
-        INSERT INTO comparison_columns
-          (section_id, name, column_type, highlight_column, display_order, status)
-        VALUES ($1, $2, $3, $4, $5, 'ACTIVE')
-        RETURNING id
-        `,
-        [
-          sectionId,
-          column.name,
-          column.highlight ? 'OURS' : 'COMPETITOR',
-          column.highlight,
-          index,
-        ],
-      );
-      columnIds.push(inserted.rows[0].id);
-      alternativesColumns += inserted.rowCount ?? 0;
-    }
-
     const category = await client.query<{ id: string }>(
       `
       INSERT INTO comparison_categories (section_id, name, display_order, status)
@@ -673,57 +625,16 @@ export async function seedSfaDmsPage(
       `,
       [sectionId],
     );
-    const categoryId = category.rows[0].id;
-
-    for (const [index, row] of ALTERNATIVES_ROWS.entries()) {
-      const inserted = await client.query<{ id: string }>(
-        `
-        INSERT INTO comparison_rows
-          (category_id, parameter, row_type, display_order, status)
-        VALUES ($1, $2, 'STANDARD', $3, 'ACTIVE')
-        RETURNING id
-        `,
-        [categoryId, row.parameter, index],
-      );
-      alternativesRows += inserted.rowCount ?? 0;
-
-      const cells = await client.query(
-        `
-        INSERT INTO comparison_values (row_id, column_id, rating)
-        SELECT $1, u.column_id, u.rating
-          FROM unnest($2::uuid[], $3::smallint[]) AS u(column_id, rating)
-        `,
-        [inserted.rows[0].id, columnIds, row.scores],
-      );
-      alternativesCells += cells.rowCount ?? 0;
-    }
-
-    // Ordered past every capability, so the closing line stays last.
-    const summaryRow = await client.query<{ id: string }>(
+    const rows = await client.query(
       `
       INSERT INTO comparison_rows
         (category_id, parameter, row_type, display_order, status)
-      VALUES ($1, $2, 'SUMMARY', 9999, 'ACTIVE')
-      RETURNING id
+      SELECT $1, u.parameter, 'STANDARD', u.position - 1, 'ACTIVE'
+        FROM unnest($2::text[]) WITH ORDINALITY AS u(parameter, position)
       `,
-      [categoryId, ALTERNATIVES_SUMMARY.parameter],
+      [category.rows[0].id, CAPABILITIES],
     );
-    alternativesRows += summaryRow.rowCount ?? 0;
-
-    const summaryCells = await client.query(
-      `
-      INSERT INTO comparison_values (row_id, column_id, content, tone)
-      SELECT $1, u.column_id, u.label, u.tone
-        FROM unnest($2::uuid[], $3::text[], $4::text[]) AS u(column_id, label, tone)
-      `,
-      [
-        summaryRow.rows[0].id,
-        columnIds,
-        ALTERNATIVES_SUMMARY.cells.map((c) => c.label),
-        ALTERNATIVES_SUMMARY.cells.map((c) => c.tone),
-      ],
-    );
-    alternativesCells += summaryCells.rowCount ?? 0;
+    alternativesRows = rows.rowCount ?? 0;
   }
 
   const existingButtons = await client.query<{ count: string }>(
@@ -789,9 +700,7 @@ export async function seedSfaDmsPage(
     compliancePanels,
     complianceBadges,
     alternativesSection,
-    alternativesColumns,
     alternativesRows,
-    alternativesCells,
     outcomeButtons,
     outcomeCards,
   };

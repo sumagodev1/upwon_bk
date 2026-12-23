@@ -372,7 +372,10 @@ export const createRow = async (
       client,
     );
 
-    const displayOrder = input.displayOrder ?? (await repo.nextRowOrder(categoryId, client));
+    // Counted from the capabilities alone: the stored closing row sits at 9999,
+    // and one past that is an order the validator refuses on the next edit.
+    const displayOrder =
+      input.displayOrder ?? Math.max(-1, ...existing.map((row) => row.displayOrder)) + 1;
     const created = await repo.createRow(
       categoryId,
       { parameter: input.parameter, status: input.status, displayOrder, values: [] },
@@ -703,40 +706,18 @@ export const getPublished = async (): Promise<PublicSfaAlternativesSection | nul
   ]);
   if (!copy || !section || section.status !== 'ACTIVE') return null;
 
-  const [columns, categories] = await Promise.all([
-    repo.findPublishedColumns(section.id),
-    repo.findPublishedCategories(section.id),
-  ]);
-  if (columns.length === 0 || categories.length === 0) return null;
+  const categories = await repo.findPublishedCategories(section.id);
+  if (categories.length === 0) return null;
 
   const allRows = await repo.findActiveRowsForCategories(categories.map((c) => c.id));
-  const values = await repo.findValuesForRows(allRows.map((r) => r.id));
-
   const rows = allRows.filter((row) => row.rowType !== SUMMARY);
   if (rows.length === 0) return null;
-
-  const summaryRow = allRows.find((row) => row.rowType === SUMMARY) ?? null;
 
   return {
     eyebrow: copy.eyebrow,
     heading: copy.heading,
     headingLines: copy.headingLines,
     subtext: copy.subtext ?? '',
-    leaderLabel: section.leaderLabel,
-    columns: columns.map((column) => ({
-      id: column.id,
-      name: column.name,
-      highlight: column.highlightColumn,
-    })),
-    rows: rows.map((row) => ({
-      parameter: row.parameter,
-      ratings: attachRatings(row, values).ratings,
-    })),
-    summary: summaryRow
-      ? {
-          parameter: summaryRow.parameter,
-          cells: toSummary(summaryRow, values).cells,
-        }
-      : null,
+    rows: rows.map((row) => ({ parameter: row.parameter })),
   };
 };

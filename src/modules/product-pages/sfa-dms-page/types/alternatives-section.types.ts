@@ -55,35 +55,19 @@ export interface UpsertSfaSummaryRowInput {
 // ── the website-facing shape ──────────────────────────────────────────────
 
 /**
- * The whole grid in one read.
+ * The capability cards in one read.
  *
- * Flat rather than grouped: the design has no bands, so the one category is
- * unwrapped here and the site receives the rows it draws.
+ * Column names and scores are deliberately not here: the section no longer
+ * compares UpWon with other companies, and what the page does not show should
+ * not be readable from a public endpoint either.
  *
- * Null when the copy or the section is missing, or when the grid has no
- * columns or no rows - the page then keeps the table it ships, which is a
- * complete working one.
+ * Null when the copy, the section or every row is missing - the page then keeps
+ * the cards it ships.
  */
 export interface PublicSfaAlternativesSection {
   eyebrow: string | null;
   heading: string;
   headingLines: HeadingLine[];
   subtext: string;
-  /** The header over the leader column, e.g. "Capability". */
-  leaderLabel: string;
-  columns: Array<{ id: string; name: string; highlight: boolean }>;
-  rows: Array<{
-    parameter: string;
-    /**
-     * Keyed by column id. A column with no cell is absent, which the grid
-     * draws as the dash - the same as an explicit zero.
-     */
-    ratings: Record<string, number>;
-  }>;
-  /** The closing line. Null when none has been authored. */
-  summary: {
-    parameter: string;
-    /** Keyed by column id. */
-    cells: Record<string, { label: string; tone: ComparisonTone }>;
-  } | null;
+  rows: Array<{ parameter: string }>;
 }
