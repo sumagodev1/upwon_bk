@@ -1,6 +1,6 @@
 // src/modules/home-page/services/outcomes-section.service.ts
 
-import { withTransaction } from '../../../config/database';
+import { Executor, withTransaction } from '../../../config/database';
 import { AUDIT_ACTIONS, ContentStatus, LIMITS } from '../../../config/constants';
 import { ConflictError } from '../../../core/errors/ConflictError';
 import { NotFoundError } from '../../../core/errors/NotFoundError';
@@ -12,6 +12,7 @@ import * as outcomesRepository from '../repositories/outcomes-section.repository
 import * as sectionCopyService from './section-copy.service';
 import {
   CreateOutcomeEntryInput,
+  OutcomeCaseStudy,
   OutcomeEntry,
   OutcomeEntryFilters,
   PublicOutcomesSection,
@@ -36,6 +37,10 @@ export const getById = async (id: string): Promise<OutcomeEntry> => {
   if (!entry) throw new NotFoundError('Outcome card');
   return entry;
 };
+
+/** The case studies a card can be connected to. */
+export const listCaseStudies = async (): Promise<OutcomeCaseStudy[]> =>
+  outcomesRepository.findCaseStudies();
 
 /**
  * The website-facing read, or null when nothing is published.
@@ -67,8 +72,10 @@ export const getPublished = async (): Promise<PublicOutcomesSection | null> => {
       metricValue: entry.metricValue,
       metricLabel: entry.metricLabel,
       quote: entry.quote,
-      linkLabel: entry.linkLabel,
-      storyUrl: entry.storyUrl,
+      // Null together: a connected card keeps its link text while its case
+      // study is unpublished, and the site must not get one without the other.
+      linkLabel: entry.storyUrl ? entry.linkLabel : null,
+      storyUrl: entry.linkLabel ? entry.storyUrl : null,
     })),
   };
 };
@@ -88,11 +95,48 @@ const assertLinkComplete = (linkLabel: string | null, storyUrl: string | null): 
   ]);
 };
 
+/**
+ * The columns a connected card copies from its case study. They are what the
+ * card falls back to if it is disconnected later.
+ */
+const fromCaseStudy = async (
+  caseId: string,
+  linkLabel: string | null,
+  client: Executor,
+): Promise<Pick<OutcomeEntry, 'brand' | 'location' | 'category' | 'storyUrl'>> => {
+  const study = await outcomesRepository.findCaseStudyForShare(caseId, client);
+  if (!study) {
+    throw new ValidationError('The case study does not exist', [
+      {
+        field: 'caseId',
+        message: 'This case study no longer exists. Choose another one.',
+        code: 'UNKNOWN_CASE_STUDY',
+      },
+    ]);
+  }
+  if (linkLabel && !study.slug) {
+    throw new ValidationError('The case study has no story page', [
+      {
+        field: 'linkLabel',
+        message:
+          'This case study has no story page to link to. Leave the link text blank, or add a story URL to the case study first.',
+        code: 'NO_STORY_PAGE',
+      },
+    ]);
+  }
+  return {
+    brand: study.brand,
+    location: study.location,
+    category: study.category,
+    storyUrl: linkLabel ? `/clients/${study.slug}` : null,
+  };
+};
+
 export const create = async (
   input: CreateOutcomeEntryInput,
   context: RequestContext,
 ): Promise<OutcomeEntry> => {
-  assertLinkComplete(input.linkLabel, input.storyUrl);
+  if (!input.caseId) assertLinkComplete(input.linkLabel, input.storyUrl);
 
   const entry = await withTransaction(async (client) => {
     const existing = await outcomesRepository.countAll(client);
@@ -103,8 +147,11 @@ export const create = async (
     }
 
     const displayOrder = input.displayOrder ?? (await outcomesRepository.nextDisplayOrder(client));
+    const derived = input.caseId
+      ? await fromCaseStudy(input.caseId, input.linkLabel, client)
+      : {};
     const created = await outcomesRepository.create(
-      { ...input, displayOrder },
+      { ...input, ...derived, displayOrder },
       context.adminId,
       client,
     );
@@ -136,13 +183,30 @@ export const update = async (
     const existing = await outcomesRepository.findByIdForUpdate(id, client);
     if (!existing) throw new NotFoundError('Outcome card');
 
-    // Checked on the merged row, since a patch may carry only one of the two.
-    assertLinkComplete(
-      patch.linkLabel === undefined ? existing.linkLabel : patch.linkLabel,
-      patch.storyUrl === undefined ? existing.storyUrl : patch.storyUrl,
-    );
+    const caseId = patch.caseId === undefined ? existing.caseId : patch.caseId;
+    const linkLabel = patch.linkLabel === undefined ? existing.linkLabel : patch.linkLabel;
 
-    const updated = await outcomesRepository.update(id, patch, context.adminId, client);
+    let changes = patch;
+    if (caseId) {
+      changes = { ...patch, ...(await fromCaseStudy(caseId, linkLabel, client)) };
+    } else {
+      // Disconnecting keeps what the card was showing, unless the patch says
+      // otherwise; its own columns may be older than the case study.
+      if (existing.caseId) {
+        const { brand, location, category, storyUrl } = existing;
+        const sent = Object.fromEntries(
+          Object.entries(patch).filter(([, value]) => value !== undefined),
+        );
+        changes = { brand, location, category, storyUrl, ...sent };
+      }
+      // Checked on the merged row, since a patch may carry only one of the two.
+      assertLinkComplete(
+        linkLabel,
+        changes.storyUrl === undefined ? existing.storyUrl : changes.storyUrl,
+      );
+    }
+
+    const updated = await outcomesRepository.update(id, changes, context.adminId, client);
     if (!updated) throw new NotFoundError('Outcome card');
 
     await auditLogService.record(
@@ -151,8 +215,8 @@ export const update = async (
         module: MODULE,
         entityType: ENTITY,
         entityId: id,
-        oldValues: { brand: existing.brand, status: existing.status },
-        newValues: { brand: updated.brand, status: updated.status },
+        oldValues: { brand: existing.brand, caseId: existing.caseId, status: existing.status },
+        newValues: { brand: updated.brand, caseId: updated.caseId, status: updated.status },
       },
       context,
       client,

@@ -55,18 +55,29 @@ function readStoryUrl(v: Validator): string | null | undefined {
   return storyUrl;
 }
 
+/** Absent leaves it alone; null or blank disconnects the card. */
+function readCaseId(v: Validator): string | null | undefined {
+  const caseId = v.nullableString('caseId');
+  return caseId ? v.requiredUuid('caseId') : caseId;
+}
+
 export function validateCreateOutcomeEntry(body: unknown): CreateOutcomeEntryInput {
   const v = validator(body);
+  const caseId = readCaseId(v) ?? null;
+  // A connected card takes these from its case study - see the service.
+  const own = (field: 'brand' | 'location' | 'category'): string =>
+    caseId ? '' : readText(v, field);
 
   const dto: CreateOutcomeEntryInput = {
-    brand: readText(v, 'brand'),
-    location: readText(v, 'location'),
-    category: readText(v, 'category'),
+    caseId,
+    brand: own('brand'),
+    location: own('location'),
+    category: own('category'),
     metricValue: readText(v, 'metricValue'),
     metricLabel: readText(v, 'metricLabel'),
     quote: readText(v, 'quote'),
     linkLabel: v.nullableString('linkLabel', LINK_LABEL) ?? null,
-    storyUrl: readStoryUrl(v) ?? null,
+    storyUrl: caseId ? null : (readStoryUrl(v) ?? null),
     // Left undefined on purpose when absent - the service appends to the end.
     displayOrder: v.optionalNumber('displayOrder', { min: 0, max: 9999, integer: true }),
     status: v.optionalEnum('status', CONTENT_STATUSES) ?? 'ACTIVE',
@@ -81,6 +92,7 @@ export function validateUpdateOutcomeEntry(body: unknown): UpdateOutcomeEntryInp
 
   v.requireAtLeastOne([
     ...Object.keys(TEXT_RULES),
+    'caseId',
     'linkLabel',
     'storyUrl',
     'displayOrder',
@@ -91,6 +103,7 @@ export function validateUpdateOutcomeEntry(body: unknown): UpdateOutcomeEntryInp
     v.has(field) ? readText(v, field) : undefined;
 
   const dto: UpdateOutcomeEntryInput = {
+    caseId: readCaseId(v),
     brand: text('brand'),
     location: text('location'),
     category: text('category'),

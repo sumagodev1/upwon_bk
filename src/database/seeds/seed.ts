@@ -847,6 +847,18 @@ const HOME_OUTCOMES = [
   },
 ];
 
+/** Connects the seeded cards to their case studies, as migration 088 does. */
+async function connectHomeOutcomeCases(client: PoolClient): Promise<void> {
+  await client.query(`
+    UPDATE home_outcome_entries oe
+       SET case_id = c.id
+      FROM clients_case_cards c
+     WHERE c.slug IS NOT NULL AND c.status = 'ACTIVE'
+       AND oe.story_url = '/clients/' || c.slug
+       AND oe.brand = c.brand AND oe.location = c.location AND oe.category = c.category
+  `);
+}
+
 async function seedHomeOutcomeEntries(client: PoolClient): Promise<number> {
   // Only into an empty table, like the other home sections.
   const existing = await client.query<{ count: number }>(
@@ -3357,6 +3369,8 @@ async function main(): Promise<void> {
       const clientsSectionCopyCount = await seedClientsSectionCopy(client);
       const clientsCaseCardCount = await seedClientsCaseCards(client);
       const clientsCaseStoryCount = await seedClientsCaseStories(client);
+      // Only cards this run created: an admin may have disconnected theirs.
+      if (outcomeEntryCount > 0) await connectHomeOutcomeCases(client);
       const clientsRosterLogoCount = await seedClientsRosterLogos(client);
       const clientsNetworkStateCount = await seedClientsNetworkStates(client);
       const clientsTestimonialCount = await seedClientsTestimonials(client);

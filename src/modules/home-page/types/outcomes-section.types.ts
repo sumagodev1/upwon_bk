@@ -24,8 +24,27 @@ interface OutcomeCardFields {
   storyUrl: string | null;
 }
 
+/** What a card, and the admin's picker, need to know about a case study. */
+export interface OutcomeCaseStudy {
+  id: string;
+  brand: string;
+  location: string;
+  category: string;
+  /** Null when the case study has no story page. */
+  slug: string | null;
+  status: ContentStatus;
+}
+
+/**
+ * A connected card's brand, location, category and storyUrl are the case
+ * study's current ones, not the card's own columns. storyUrl is null while the
+ * case study has no published story page, which hides the link.
+ */
 export interface OutcomeEntry extends OutcomeCardFields {
   id: string;
+  /** Null for a card written by hand. */
+  caseId: string | null;
+  caseStudy: OutcomeCaseStudy | null;
   displayOrder: number;
   status: ContentStatus;
   createdBy: string | null;
@@ -35,6 +54,8 @@ export interface OutcomeEntry extends OutcomeCardFields {
 }
 
 export interface CreateOutcomeEntryInput extends OutcomeCardFields {
+  /** When set, the service fills brand, location, category and storyUrl. */
+  caseId: string | null;
   /** Omitted means "append to the end" - resolved by the service. */
   displayOrder?: number;
   status: ContentStatus;

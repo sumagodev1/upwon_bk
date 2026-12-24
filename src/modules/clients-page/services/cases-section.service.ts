@@ -8,6 +8,7 @@ import { ValidationError } from '../../../core/errors/ValidationError';
 import { PaginationParams, RequestContext } from '../../../core/types/common.types';
 import { buildPaginationMeta, PaginationMeta } from '../../../core/utils/pagination';
 import * as auditLogService from '../../audit-logs/services/audit-log.service';
+import { detachCaseStudy } from '../../home-page/repositories/outcomes-section.repository';
 import * as sectionCopyService from '../../home-page/services/section-copy.service';
 import * as repo from '../repositories/cases-section.repository';
 import * as rowsRepo from '../repositories/story-rows.repository';
@@ -361,6 +362,8 @@ export const remove = async (id: string, context: RequestContext): Promise<void>
     const existing = await repo.findByIdForUpdate(id, client);
     if (!existing) throw new NotFoundError('Case card');
 
+    // Home page cards connected to it stay, without a link to a deleted page.
+    await detachCaseStudy(id, client);
     await repo.remove(id, client);
 
     await auditLogService.record(

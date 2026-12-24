@@ -5,6 +5,7 @@ import {
   createOutcomeEntryController,
   deleteOutcomeEntryController,
   getAllOutcomeEntriesController,
+  getOutcomeCaseStudiesController,
   getOutcomeEntryByIdController,
   getPublicOutcomesSectionController,
   reorderOutcomeEntriesController,
@@ -45,6 +46,14 @@ router.put(
   '/reorder',
   requirePermission(PERMISSIONS.HOME_PAGE_UPDATE),
   asyncHandler(reorderOutcomeEntriesController),
+);
+
+// The picker's options. Under the home page permission, so an admin who edits
+// these cards does not also need access to the Clients page.
+router.get(
+  '/case-studies',
+  requirePermission(PERMISSIONS.HOME_PAGE_READ),
+  asyncHandler(getOutcomeCaseStudiesController),
 );
 
 router.get(

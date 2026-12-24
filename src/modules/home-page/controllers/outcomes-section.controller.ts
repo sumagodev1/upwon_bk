@@ -24,6 +24,14 @@ export const getAllOutcomeEntriesController = async (
   return ApiResponse.paginated(res, rows, meta, 'Outcome cards retrieved successfully');
 };
 
+export const getOutcomeCaseStudiesController = async (
+  _req: Request,
+  res: Response,
+): Promise<Response> => {
+  const studies = await outcomesSectionService.listCaseStudies();
+  return ApiResponse.success(res, studies, 'Case studies retrieved successfully');
+};
+
 export const getOutcomeEntryByIdController = async (
   req: Request,
   res: Response,
